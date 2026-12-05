@@ -1,0 +1,94 @@
+name: Deploy over SSH
+description: Copies compose.prod.yml + deploy.sh to the server and runs deploy.sh for one service.
+
+inputs:
+  service:
+    description: api | web
+    required: true
+  image:
+    description: Full image reference with an immutable tag
+    required: true
+  host:
+    required: true
+  user:
+    required: true
+  port:
+    required: false
+    default: "22"
+  path:
+    description: Deploy directory on the server (holds .env.production)
+    required: true
+  ssh-key:
+    description: Private key of the deploy user
+    required: true
+  known-hosts:
+    description: Line(s) from `ssh-keyscan <host>`; pins the server's host key
+    required: true
+  registry-user:
+    required: true
+  registry-token:
+    description: Token with read:packages (the job's GITHUB_TOKEN is enough)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Configure SSH
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        install -m 700 -d ~/.ssh
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+        printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+        cat > ~/.ssh/config <<CONFIG
+        Host deploy-target
+          HostName ${{ inputs.host }}
+          User ${{ inputs.user }}
+          Port ${{ inputs.port }}
+          IdentityFile ~/.ssh/deploy_key
+          IdentitiesOnly yes
+          StrictHostKeyChecking yes
+          ServerAliveInterval 15
+        CONFIG
+
+    - name: Upload compose file and deploy script
+      shell: bash
+      env:
+        DEPLOY_PATH: ${{ inputs.path }}
+      run: |
+        ssh deploy-target "mkdir -p '$DEPLOY_PATH'"
+        scp server/compose.prod.yml deploy/deploy.sh "deploy-target:$DEPLOY_PATH/"
+
+    # Stops the deployment before the registry login, backup or pull when the service's port
+    # (API_PORT / WEB_PORT in .env.production) is held by another program or container.
+    # deploy.sh repeats the check right before deploying.
+    - name: Check ports on the server
+      shell: bash
+      env:
+        DEPLOY_PATH: ${{ inputs.path }}
+        SERVICE: ${{ inputs.service }}
+        IMAGE: ${{ inputs.image }}
+      run: ssh deploy-target "cd '$DEPLOY_PATH' && CHECK_ONLY=1 bash deploy.sh '$SERVICE' '$IMAGE'"
+
+    - name: Deploy ${{ inputs.service }}
+      shell: bash
+      env:
+        DEPLOY_PATH: ${{ inputs.path }}
+        REGISTRY_USER: ${{ inputs.registry-user }}
+        REGISTRY_TOKEN: ${{ inputs.registry-token }}
+        SERVICE: ${{ inputs.service }}
+        IMAGE: ${{ inputs.image }}
+      run: |
+        # The token goes over stdin, never on a command line; the login is removed afterwards.
+        printf '%s' "$REGISTRY_TOKEN" | ssh deploy-target "docker login ghcr.io -u '$REGISTRY_USER' --password-stdin"
+        status=0
+        ssh deploy-target "cd '$DEPLOY_PATH' && bash deploy.sh '$SERVICE' '$IMAGE'" || status=$?
+        ssh deploy-target "docker logout ghcr.io" || true
+        exit $status
+
+    - name: Clean up
+      if: always()
+      shell: bash
+      run: rm -f ~/.ssh/deploy_key

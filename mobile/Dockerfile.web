@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+# Web version of the app: static Expo export served by nginx on port 8686.
+#   docker build -f Dockerfile.web --build-arg EXPO_PUBLIC_API_URL=https://api.example.com -t widget-tasker-web .
+# EXPO_PUBLIC_* values are baked into the bundle and readable by anyone: never pass secrets.
+
+FROM node:24-alpine AS build
+WORKDIR /app
+ARG EXPO_PUBLIC_API_URL
+ARG EXPO_PUBLIC_AUTH_MODE=mock
+ARG EXPO_PUBLIC_GOOGLE_CLIENT_ID=
+ARG EXPO_PUBLIC_MICROSOFT_CLIENT_ID=
+ARG EXPO_PUBLIC_GITHUB_CLIENT_ID=
+# Empty: two-step verification follows the auth mode (see .env.example).
+ARG EXPO_PUBLIC_MFA=
+RUN test -n "$EXPO_PUBLIC_API_URL" || (echo "EXPO_PUBLIC_API_URL build arg is required" >&2 && exit 1)
+ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL \
+    EXPO_PUBLIC_USE_MOCKS=false \
+    EXPO_PUBLIC_AUTH_MODE=$EXPO_PUBLIC_AUTH_MODE \
+    EXPO_PUBLIC_GOOGLE_CLIENT_ID=$EXPO_PUBLIC_GOOGLE_CLIENT_ID \
+    EXPO_PUBLIC_MICROSOFT_CLIENT_ID=$EXPO_PUBLIC_MICROSOFT_CLIENT_ID \
+    EXPO_PUBLIC_GITHUB_CLIENT_ID=$EXPO_PUBLIC_GITHUB_CLIENT_ID     EXPO_PUBLIC_MFA=$EXPO_PUBLIC_MFA \
+    EXPO_NO_TELEMETRY=1 \
+    CI=1
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY . .
+# A local .env must not override the build args.
+RUN rm -f .env .env.* && npx expo export -p web --output-dir dist
+
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 8686
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8686/healthz || exit 1

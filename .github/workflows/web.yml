@@ -1,0 +1,118 @@
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "deploy/**", ".github/workflows/web.yml", ".github/actions/**"]
+  pull_request:
+    paths: ["mobile/**", "deploy/**", ".github/workflows/web.yml", ".github/actions/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npx jest --ci
+
+  image:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Required configuration
+        if: vars.API_PUBLIC_URL == ''
+        run: |
+          echo "::error::Set the repository variable API_PUBLIC_URL (e.g. https://api.example.com): the web build bakes it in."
+          exit 1
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/widget-tasker-web:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: mobile
+          file: mobile/Dockerfile.web
+          push: true
+          build-args: |
+            EXPO_PUBLIC_API_URL=${{ vars.API_PUBLIC_URL }}/api
+            EXPO_PUBLIC_AUTH_MODE=${{ vars.AUTH_MODE || 'mock' }}
+            EXPO_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
+            EXPO_PUBLIC_MICROSOFT_CLIENT_ID=${{ vars.MICROSOFT_CLIENT_ID }}
+            EXPO_PUBLIC_GITHUB_CLIENT_ID=${{ vars.GITHUB_CLIENT_ID }}
+            EXPO_PUBLIC_MFA=${{ vars.MFA }}
+          tags: |
+            ${{ steps.name.outputs.image }}
+            ghcr.io/${{ github.repository_owner }}/widget-tasker-web:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Smoke test (SPA fallback, cache headers, baked API URL)
+        run: |
+          docker run -d --name web -p 127.0.0.1:8686:8686 "${{ steps.name.outputs.image }}"
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8686/healthz && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8686/settings)" = 200
+          curl -sI http://127.0.0.1:8686/ | grep -qi 'cache-control: no-cache'
+          bundles="$(curl -s http://127.0.0.1:8686/ | grep -o '/_expo/static/js/web/[^"]*\.js')"
+          curl -sI "http://127.0.0.1:8686$(echo "$bundles" | head -1)" | grep -qi 'immutable'
+          # The API address is baked into one of the chunks (usually __common).
+          for js in $bundles; do curl -s "http://127.0.0.1:8686$js"; done | grep -q "${{ vars.API_PUBLIC_URL }}/api"
+
+  deploy:
+    needs: image
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.WEB_PUBLIC_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/ssh-deploy
+        with:
+          service: web
+          image: ${{ needs.image.outputs.image }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ secrets.DEPLOY_USER }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          path: ${{ vars.DEPLOY_PATH || '/opt/widget-tasker' }}
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          registry-user: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Public check
+        if: vars.WEB_PUBLIC_URL != ''
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "${{ vars.WEB_PUBLIC_URL }}/"

@@ -1,0 +1,56 @@
+# Production stack. Lives on the server next to .env.production; needs no source code.
+#   docker compose -f compose.prod.yml --env-file .env.production [--profile web] up -d
+# Normally run by deploy/deploy.sh (GitHub Actions), see deploy/README.md.
+name: widget-tasker-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?DB_NAME is required}
+      MYSQL_USER: ${DB_USER:?DB_USER is required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD is required}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # No published port: only the api container talks to MySQL.
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE is required}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 8685
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_SYNCHRONIZE: "false"
+      OBSERVE_APP_KEY: ${OBSERVE_APP_KEY:-}
+      OBSERVE_APP_SECRET: ${OBSERVE_APP_SECRET:-}
+    # Localhost only: a TLS reverse proxy publishes it (deploy/README.md → Caddy).
+    ports:
+      - "127.0.0.1:${API_PORT:-8685}:8685"
+
+  web:
+    profiles: ["web"]
+    image: ${WEB_IMAGE:-none}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8686}:8686"
+
+volumes:
+  mysql-data:

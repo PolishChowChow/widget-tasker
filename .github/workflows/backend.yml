@@ -1,0 +1,127 @@
+name: Backend (API)
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "deploy/**", ".github/workflows/backend.yml", ".github/actions/**"]
+  pull_request:
+    paths: ["server/**", "deploy/**", ".github/workflows/backend.yml", ".github/actions/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: check
+          MYSQL_USER: check
+          MYSQL_PASSWORD: check
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ucheck -pcheck --silent"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      - name: Migrations apply and match the entities
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_USER: check
+          DB_PASSWORD: check
+          DB_NAME: check
+        run: npm run db:migrate && npm run db:migration:check
+
+  image:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: name
+        name: Image name (GHCR needs lowercase)
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/widget-tasker-api:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: server
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}
+            ghcr.io/${{ github.repository_owner }}/widget-tasker-api:latest
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Smoke test (starts and answers /api/health against MySQL)
+        run: |
+          docker network create smoke
+          docker run -d --name db --network smoke -e MYSQL_DATABASE=t -e MYSQL_USER=t -e MYSQL_PASSWORD=t \
+            -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4
+          for i in $(seq 1 60); do docker exec db mysqladmin ping -h127.0.0.1 -ut -pt --silent && break; sleep 2; done
+          docker run -d --name api --network smoke -p 127.0.0.1:3099:8685 -e DB_HOST=db -e DB_USER=t \
+            -e DB_PASSWORD=t -e DB_NAME=t "${{ steps.name.outputs.image }}"
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3099/api/ready && exit 0; sleep 2; done
+          docker logs api; exit 1
+
+  deploy:
+    needs: image
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.API_PUBLIC_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/ssh-deploy
+        with:
+          service: api
+          image: ${{ needs.image.outputs.image }}
+          host: ${{ secrets.DEPLOY_HOST }}
+          user: ${{ secrets.DEPLOY_USER }}
+          port: ${{ secrets.DEPLOY_PORT || '22' }}
+          path: ${{ vars.DEPLOY_PATH || '/opt/widget-tasker' }}
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          registry-user: ${{ github.actor }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Public health check
+        if: vars.API_PUBLIC_URL != ''
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.API_PUBLIC_URL }}/api/ready"
