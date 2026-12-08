@@ -26,7 +26,21 @@ export const pl = {
     title: 'Zaloguj się',
     signInWith: (provider: string) => `Zaloguj przez ${provider}`,
     linkLater: 'Pozostałe konta możesz dołączyć później w Ustawieniach → Połączone konta.',
-    demoNote: 'Tryb demonstracyjny: logowanie tworzy lokalną sesję bez kontaktu z dostawcą.',
+    demoNote: 'Tryb demonstracyjny: konta i sesje powstają tylko na tym urządzeniu, bez kontaktu z serwerem ani dostawcą.',
+    signUpTitle: 'Załóż konto',
+    emailLabel: 'Adres e-mail',
+    emailPlaceholder: 'ty@example.com',
+    passwordLabel: 'Hasło',
+    nameLabel: 'Jak się do Ciebie zwracać? (opcjonalnie)',
+    passwordHint: (min: number) => `Co najmniej ${min} znaków. Najłatwiej zapamiętać kilka słów ze spacjami.`,
+    showPassword: 'Pokaż hasło',
+    hidePassword: 'Ukryj hasło',
+    signIn: 'Zaloguj się',
+    signUp: 'Załóż konto',
+    toSignUp: 'Nie masz konta? Załóż je',
+    toSignIn: 'Masz już konto? Zaloguj się',
+    forgotPassword: 'Nie pamiętasz hasła?',
+    or: 'lub',
   },
 
   tasks: {
@@ -139,6 +153,7 @@ export const pl = {
     unlink: 'Odłącz',
     link: 'Połącz',
     onlyMethodHint: 'To jedyna metoda logowania, nie można jej odłączyć',
+    password: 'E-mail i hasło',
   },
 
   recovery: {
@@ -224,6 +239,10 @@ export const pl = {
     phoneInvalid: 'Podaj numer w formacie +48 600 700 800.',
     mfaCodeFormat: 'Kod ma 6 cyfr.',
     recoveryCodeFormat: 'Kod zapasowy wygląda tak: abcd-2345.',
+    passwordRequired: 'Podaj hasło.',
+    passwordTooShort: (min: number) => `Hasło musi mieć co najmniej ${min} ${plural(min, 'znak', 'znaki', 'znaków')}.`,
+    passwordTooLong: (max: number) => `Hasło może mieć najwyżej ${max} ${plural(max, 'znak', 'znaki', 'znaków')}.`,
+    passwordIsEmail: 'Hasło nie może być Twoim adresem e-mail.',
   },
 
   errors: {
@@ -240,6 +259,10 @@ export const pl = {
     mfaTooManyAttempts: 'Za dużo nieudanych prób. Zaloguj się ponownie.',
     mfaSetupExpired: 'Konfiguracja wygasła. Zacznij od nowa.',
     mfaAlreadyEnabled: 'Weryfikacja dwuetapowa jest już włączona.',
+    invalidCredentials: 'Nieprawidłowy e-mail lub hasło.',
+    passwordSignInUnavailable: 'Serwer nie obsługuje jeszcze logowania e-mailem i hasłem. Użyj Google, Microsoft lub GitHub.',
+    emailTaken: 'Konto z tym adresem już istnieje. Zaloguj się.',
+    tooManySignInAttempts: 'Za dużo nieudanych prób. Spróbuj ponownie za kilka minut.',
   },
 
   widget: {

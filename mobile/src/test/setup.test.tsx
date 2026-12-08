@@ -27,7 +27,7 @@ describe('setup aplikacji', () => {
 
   it('niezalogowany trafia na ekran logowania z trzema dostawcami', async () => {
     await renderApp('/');
-    expect(await screen.findByText('Zaloguj się')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
     for (const provider of ['Google', 'Microsoft', 'GitHub']) {
       expect(screen.getByRole('button', { name: `Zaloguj przez ${provider}` })).toBeTruthy();
     }
@@ -44,7 +44,7 @@ describe('setup aplikacji', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Otwórz menu' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Wyloguj się' }));
-    expect(await screen.findByText('Zaloguj się')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
     expect(screen).toHavePathname('/login');
   });
 

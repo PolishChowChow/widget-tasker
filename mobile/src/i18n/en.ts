@@ -19,7 +19,21 @@ export const en: Dictionary = {
     title: 'Sign in',
     signInWith: (provider) => `Sign in with ${provider}`,
     linkLater: 'You can link other accounts later in Settings → Linked accounts.',
-    demoNote: 'Demo mode: signing in creates a local session without contacting the provider.',
+    demoNote: 'Demo mode: accounts and sessions exist only on this device, without contacting a server or provider.',
+    signUpTitle: 'Create an account',
+    emailLabel: 'Email address',
+    emailPlaceholder: 'you@example.com',
+    passwordLabel: 'Password',
+    nameLabel: 'What should we call you? (optional)',
+    passwordHint: (min) => `At least ${min} characters. A few words with spaces are the easiest to remember.`,
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    signIn: 'Sign in',
+    signUp: 'Create account',
+    toSignUp: 'No account yet? Create one',
+    toSignIn: 'Already have an account? Sign in',
+    forgotPassword: 'Forgot your password?',
+    or: 'or',
   },
 
   tasks: {
@@ -130,6 +144,7 @@ export const en: Dictionary = {
     unlink: 'Unlink',
     link: 'Link',
     onlyMethodHint: "This is your only sign-in method, so it can't be unlinked",
+    password: 'Email and password',
   },
 
   recovery: {
@@ -215,6 +230,10 @@ export const en: Dictionary = {
     phoneInvalid: 'Enter the number like +1 555 123 4567.',
     mfaCodeFormat: 'The code has 6 digits.',
     recoveryCodeFormat: 'A recovery code looks like this: abcd-2345.',
+    passwordRequired: 'Enter your password.',
+    passwordTooShort: (min) => `The password needs at least ${min} ${plural(min, 'character', 'characters')}.`,
+    passwordTooLong: (max) => `The password can have at most ${max} ${plural(max, 'character', 'characters')}.`,
+    passwordIsEmail: "The password can't be your email address.",
   },
 
   errors: {
@@ -230,6 +249,10 @@ export const en: Dictionary = {
     mfaTooManyAttempts: 'Too many wrong codes. Sign in again.',
     mfaSetupExpired: 'The setup expired. Start again.',
     mfaAlreadyEnabled: 'Two-step verification is already on.',
+    invalidCredentials: 'Wrong email or password.',
+    passwordSignInUnavailable: "The server doesn't support email and password sign-in yet. Use Google, Microsoft or GitHub.",
+    emailTaken: 'There is already an account with this email. Sign in instead.',
+    tooManySignInAttempts: 'Too many failed attempts. Try again in a few minutes.',
   },
 
   widget: {

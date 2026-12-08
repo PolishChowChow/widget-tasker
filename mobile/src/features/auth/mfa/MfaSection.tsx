@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Share, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FlowShape } from '@/components/Flow';
 import { QrCode } from '@/components/QrCode';
 import { Sheet } from '@/components/Sheet';
 import { Section } from '@/features/settings/Section';
@@ -51,16 +52,8 @@ export function MfaSection() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space(3) }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: enabled ? p.accent : p.accentSoft,
-              }}
-            >
+            <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <FlowShape fill={enabled ? p.accent : p.accentSoft} seed="mfa" amp={2} radius={12} />
               <FontAwesome name={enabled ? 'shield' : 'unlock-alt'} size={20} color={enabled ? p.onAccent : p.text} />
             </View>
             <View style={{ flex: 1 }}>
@@ -296,11 +289,10 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
           flexDirection: 'row',
           flexWrap: 'wrap',
           gap: t.space(2),
-          backgroundColor: p.accentSoft,
-          borderRadius: t.radius.md,
-          padding: t.space(4),
+          padding: t.space(5),
         }}
       >
+        <FlowShape fill={p.accentSoft} seed="recovery-codes" amp={4} />
         {codes.map((code) => (
           <AppText key={code} variant="label" selectable style={{ width: '46%', fontFamily: 'monospace', letterSpacing: 1 }}>
             {code}

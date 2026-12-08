@@ -146,7 +146,7 @@ describe('signing in with MFA on', () => {
     expect(screen.queryByLabelText('Kod weryfikacyjny')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Wróć do logowania' }));
-    expect(await screen.findByText('Zaloguj się')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
     expect(screen).toHavePathname('/login');
   });
 });

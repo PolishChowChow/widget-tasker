@@ -10,6 +10,8 @@ export interface Session {
   user: User;
   /** Sign-in methods attached to this account; the user can add more later in settings. */
   linkedProviders: ProviderId[];
+  /** The account also signs in with its email and password (user.email). */
+  hasPassword?: boolean;
   /** true for the local demo session (EXPO_PUBLIC_AUTH_MODE=mock). */
   demo: boolean;
 }

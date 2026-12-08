@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Checkbox } from '@/components/Checkbox';
-import { Grooves, pieceEdge } from '@/components/Chocolate';
+import { FlowShape } from '@/components/Flow';
 import { IconButton } from '@/components/IconButton';
 import { useT } from '@/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -38,19 +38,22 @@ export const TaskItem = memo(function TaskItem({ task, isFirst, isLast, onToggle
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: task.checked ? p.accentSoft : p.surface,
-        borderRadius: t.radius.lg,
-        borderWidth: 2,
-        borderColor: task.checked ? p.accentSoft : p.border,
-        ...pieceEdge(task.checked ? p.accentSoft : p.groove),
-        overflow: 'hidden',
-        paddingLeft: t.space(4),
-        paddingRight: t.space(1),
-        minHeight: 64,
+        paddingLeft: t.space(5),
+        paddingRight: t.space(2),
+        paddingTop: 4,
+        paddingBottom: 8,
+        minHeight: 72,
       }}
     >
-      {/* Chocolate piece: half-round grooves at the edge, caramel filling while still to do. */}
-      <Grooves edge="left" radii={[7, 12]} fill={task.checked ? p.groove : p.accent} />
+      {/* Chocolate piece with flowing edges: its own shape per task, caramel filling while still to do. */}
+      <FlowShape
+        fill={task.checked ? p.accentSoft : p.surface}
+        stroke={task.checked ? p.accentSoft : p.border}
+        edge={task.checked ? p.accentSoft : p.groove}
+        seed={task.id}
+        amp={4}
+        grooves={[{ edge: 'left', radii: [7, 12], fill: task.checked ? p.groove : p.accent }]}
+      />
       <Checkbox
         checked={task.checked}
         onToggle={() => onToggle(task)}

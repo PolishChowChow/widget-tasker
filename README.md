@@ -47,6 +47,19 @@ Endpoints live under `/api/v1` (`server/src/api-version.ts`), health checks stay
 The app adds the version itself (`API_VERSION` in `mobile/src/api/client.ts`); `EXPO_PUBLIC_API_URL` stays `…/api`.
 A new version only for breaking changes, served next to the old one until old APKs are gone.
 
+## Email and password sign-in
+
+The sign-in screen has an email + password form next to Google / Microsoft / GitHub: sign in, create an account
+(8–128 characters, no composition rules, not the email itself), "Forgot your password?". With MFA on, it stops at the
+code screen like the providers. In Settings → linked accounts the email account counts as a way in, so a provider can be
+unlinked while the password stays.
+
+- `mobile/src/features/auth/password/`: form, rules, the API contract, and a demo backend on the device (salted PBKDF2
+  hashes, never the password; 5 wrong passwords lock the email for 10 minutes), used with `EXPO_PUBLIC_AUTH_MODE=mock`.
+- The backend has no accounts yet. The endpoints the app expects (`/api/v1/auth/password/sign-in`, `/sign-up`) and ways
+  to build them (accounts in the API with argon2id or scrypt, an identity server, passwordless, Firebase) are described
+  at the top of `passwordApi.ts`. Until then, with `AUTH_MODE=oauth` the form says the server does not support it yet.
+
 ## Two-step verification (optional)
 
 Each user can turn it on in Settings: add the account to an authenticator app (link on the phone, QR code for another device,
@@ -93,9 +106,11 @@ mobile/src/
   config/env.ts        the only place that reads EXPO_PUBLIC_*  (Jest mock: config/__mocks__/env.ts)
   api/client.ts        axios + Bearer token
   theme/               60/30/10 palettes: cream/chocolate/caramel (light, dark, high contrast), ThemeProvider, makeStyles
-  components/          shared UI: AppText, Button, Checkbox, Sheet (modal), ConfirmDialog, Chocolate (background, drizzle, grooves), …
+  components/          shared UI: AppText, Button, Checkbox, TextField, Sheet (modal), ConfirmDialog, Chocolate (background,
+                       drizzle, grooves), Flow (cards and bands with wavy edges; geometry in flowGeometry.ts), …
   i18n/                pl / en / es dictionaries, language resolution, I18nProvider (useT)
-  features/auth/       OAuth (Google, Microsoft, GitHub), session, account linking, mfa/ (two-step verification)
+  features/auth/       OAuth (Google, Microsoft, GitHub), password/ (email + password), session, account linking,
+                       mfa/ (two-step verification)
   features/tasks/      tasks screen, edit modal, menu modal, API + TanStack Query hooks
   features/settings/   settings: theme, language, accessibility, linked accounts, widget, password recovery (UI only)
   features/quick-add/  quick-add screen opened by the widget's +

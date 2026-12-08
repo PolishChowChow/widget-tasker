@@ -7,7 +7,8 @@ import { storage } from '@/lib/storage';
 import { authApi } from './authApi';
 import { authorize } from './authorize';
 import { mfaApi } from './mfa/mfaApi';
-import type { MfaChallenge } from './mfa/types';
+import type { MfaChallenge, SignInResult } from './mfa/types';
+import { passwordApi, type PasswordCredentials, type SignUpDetails } from './password/passwordApi';
 import { tokenStorage } from './tokenStorage';
 import type { ProviderId, Session } from './types';
 
@@ -22,6 +23,10 @@ interface AuthContextValue {
    * mfaChallenge: the session exists only after verifyMfa.
    */
   signIn: (provider: ProviderId) => Promise<boolean>;
+  /** Email + password; like signIn, it may stop at mfaChallenge. */
+  signInWithPassword: (credentials: PasswordCredentials) => Promise<void>;
+  /** Creates the account and signs in. */
+  signUpWithPassword: (details: SignUpDetails) => Promise<void>;
   mfaChallenge: MfaChallenge | null;
   /** Second step of sign-in: a TOTP or recovery code. */
   verifyMfa: (code: string) => Promise<void>;
@@ -64,16 +69,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next);
   }, []);
 
+  // With MFA on, every way of signing in stops at the challenge: the session comes after the code.
+  const finishSignIn = useCallback(
+    async (result: SignInResult) => {
+      if (result.kind === 'mfa') setMfaChallenge(result.challenge);
+      else await persist(result.session);
+    },
+    [persist],
+  );
+
   const signIn = useCallback(
     async (provider: ProviderId) => {
       const grant = await authorize(provider);
       if (!grant) return false;
-      const result = await authApi.signIn(grant);
-      if (result.kind === 'mfa') setMfaChallenge(result.challenge);
-      else await persist(result.session);
+      await finishSignIn(await authApi.signIn(grant));
       return true;
     },
-    [persist],
+    [finishSignIn],
+  );
+
+  const signInWithPassword = useCallback(
+    async (credentials: PasswordCredentials) => finishSignIn(await passwordApi.signIn(credentials)),
+    [finishSignIn],
+  );
+
+  const signUpWithPassword = useCallback(
+    async (details: SignUpDetails) => finishSignIn(await passwordApi.signUp(details)),
+    [finishSignIn],
   );
 
   const verifyMfa = useCallback(
@@ -101,7 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const unlinkAccount = useCallback(
     async (provider: ProviderId) => {
       if (!session) return;
-      if (session.linkedProviders.length <= 1) {
+      // The email + password counts as a way in too: a provider can go if the password stays.
+      if (signInMethods(session) <= 1) {
         throw new AppError('lastProvider');
       }
       await persist(await authApi.unlink(session, provider));
@@ -123,6 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: session != null,
       isReady,
       signIn,
+      signInWithPassword,
+      signUpWithPassword,
       mfaChallenge,
       verifyMfa,
       cancelMfa,
@@ -130,11 +155,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unlinkAccount,
       signOut,
     }),
-    [session, isReady, signIn, mfaChallenge, verifyMfa, cancelMfa, linkAccount, unlinkAccount, signOut],
+    [session, isReady, signIn, signInWithPassword, signUpWithPassword, mfaChallenge, verifyMfa, cancelMfa, linkAccount, unlinkAccount, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+/** How many ways the account has to sign in (providers + email/password). */
+export const signInMethods = (session: Session) => session.linkedProviders.length + (session.hasPassword ? 1 : 0);
 
 export function useAuth() {
   const ctx = useContext(AuthContext);

@@ -43,15 +43,20 @@ export const mockAuthApi: AuthApi = {
 };
 
 type SessionResponse = Omit<Session, 'demo'>;
-type ExchangeResponse = SessionResponse | { mfaRequired: true; challengeToken: string; expiresAt: string };
+/** What every sign-in endpoint answers (provider, email + password): a session or an MFA challenge. */
+export type ExchangeResponse = SessionResponse | { mfaRequired: true; challengeToken: string; expiresAt: string };
+
+export function toSignInResult(data: ExchangeResponse): SignInResult {
+  if ('mfaRequired' in data) {
+    return { kind: 'mfa', challenge: { token: data.challengeToken, expiresAt: data.expiresAt } };
+  }
+  return { kind: 'session', session: { ...data, demo: false } };
+}
 
 export const httpAuthApi: AuthApi = {
   async signIn(grant) {
     const { data } = await api.post<ExchangeResponse>(`/auth/${grant.provider}/exchange`, grant);
-    if ('mfaRequired' in data) {
-      return { kind: 'mfa', challenge: { token: data.challengeToken, expiresAt: data.expiresAt } };
-    }
-    return { kind: 'session', session: { ...data, demo: false } };
+    return toSignInResult(data);
   },
   async link(session, grant) {
     const { data } = await api.post<SessionResponse>(`/auth/links/${grant.provider}`, grant);

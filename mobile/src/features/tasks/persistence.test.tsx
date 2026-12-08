@@ -66,6 +66,6 @@ it('forgets the saved list on sign-out', async () => {
 
   await fireEvent.press(screen.getByRole('button', { name: 'Otwórz menu' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Wyloguj się' }));
-  await screen.findByText('Zaloguj się');
+  await screen.findByRole('header', { name: 'Zaloguj się' });
   expect(await storage.get(TASKS_CACHE_KEY)).toBeNull();
 });

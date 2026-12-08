@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { useAuth } from '@/features/auth/AuthProvider';
+import { FlowShape } from '@/components/Flow';
+import { signInMethods, useAuth } from '@/features/auth/AuthProvider';
 import { PROVIDER_ORDER, PROVIDERS } from '@/features/auth/providers';
 import type { ProviderId } from '@/features/auth/types';
 import { getErrorMessage } from '@/lib/errors';
@@ -36,26 +37,33 @@ export function LinkedAccounts() {
     }
   };
 
+  const badge = (on: boolean, icon: React.ComponentProps<typeof FontAwesome>['name'], seed: string) => (
+    <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <FlowShape fill={on ? p.accent : p.accentSoft} seed={seed} amp={2} radius={12} />
+      <FontAwesome name={icon} size={20} color={on ? p.onAccent : p.text} />
+    </View>
+  );
+
   return (
     <View style={{ gap: t.space(3) }}>
+      {session.hasPassword ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space(3) }}>
+          {badge(true, 'envelope', 'password')}
+          <View style={{ flex: 1, minWidth: 120 }}>
+            <AppText variant="label">{tr.linkedAccounts.password}</AppText>
+            <AppText variant="caption" muted>
+              {session.user.email ?? tr.linkedAccounts.connected}
+            </AppText>
+          </View>
+        </View>
+      ) : null}
       {PROVIDER_ORDER.map((provider) => {
         const config = PROVIDERS[provider];
         const linked = session.linkedProviders.includes(provider);
-        const onlyOne = linked && session.linkedProviders.length === 1;
+        const onlyOne = linked && signInMethods(session) === 1;
         return (
           <View key={provider} style={{ flexDirection: 'row', alignItems: 'center', gap: t.space(3), flexWrap: 'wrap' }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: linked ? p.accent : p.accentSoft,
-              }}
-            >
-              <FontAwesome name={config.icon} size={20} color={linked ? p.onAccent : p.text} />
-            </View>
+            {badge(linked, config.icon, provider)}
             <View style={{ flex: 1, minWidth: 120 }}>
               <AppText variant="label">{config.label}</AppText>
               <AppText variant="caption" muted>

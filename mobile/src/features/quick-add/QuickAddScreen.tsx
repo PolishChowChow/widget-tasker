@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Drizzle } from '@/components/Chocolate';
+import { WaveEdge } from '@/components/Flow';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
@@ -57,9 +58,7 @@ export function QuickAddScreen() {
           alignItems: 'center',
           gap: t.space(2),
           paddingHorizontal: t.space(2),
-          paddingBottom: t.space(3),
-          borderBottomWidth: 4,
-          borderBottomColor: p.accent,
+          paddingBottom: t.space(1),
           overflow: 'hidden',
         }}
       >
@@ -69,6 +68,7 @@ export function QuickAddScreen() {
           {tr.quickAdd.title}
         </AppText>
       </View>
+      <WaveEdge side="bottom" color={p.secondary} rim={p.accent} seed="quick-add-header" amp={6} />
 
       <View style={{ padding: t.space(5), gap: t.space(3) }}>
         <TextInput

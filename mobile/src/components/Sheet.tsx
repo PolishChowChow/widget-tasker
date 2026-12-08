@@ -5,6 +5,7 @@ import { useT } from '@/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from './AppText';
 import { Drizzle } from './Chocolate';
+import { WaveEdge } from './Flow';
 import { IconButton } from './IconButton';
 
 interface SheetProps {
@@ -14,7 +15,7 @@ interface SheetProps {
   children: ReactNode;
 }
 
-/** Bottom sheet modal: dark (secondary) header strip, content on the dominant colour. */
+/** Bottom sheet modal: dark (secondary) header with flowing edges, content on the dominant colour. */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const t = useTheme();
   const p = t.palette;
@@ -40,19 +41,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
           onPress={onClose}
           style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: p.overlay }}
         />
-        <View
-          accessibilityViewIsModal
-          style={{
-            backgroundColor: p.dominant,
-            borderTopLeftRadius: t.radius.xl,
-            borderTopRightRadius: t.radius.xl,
-            overflow: 'hidden',
-            maxHeight: '90%',
-            width: '100%',
-            maxWidth: 640,
-            alignSelf: 'center',
-          }}
-        >
+        <View accessibilityViewIsModal style={{ maxHeight: '90%', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          <WaveEdge side="top" color={p.secondary} seed={`sheet-top-${title}`} amp={7} />
           <View
             style={{
               backgroundColor: p.secondary,
@@ -61,9 +51,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               justifyContent: 'space-between',
               paddingLeft: t.space(6),
               paddingRight: t.space(2),
-              paddingVertical: t.space(2),
-              borderBottomWidth: 4,
-              borderBottomColor: p.accent,
+              paddingVertical: t.space(1),
               overflow: 'hidden',
             }}
           >
@@ -73,7 +61,9 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             </AppText>
             <IconButton icon="close" accessibilityLabel={tr.common.close} color={p.onSecondary} onPress={onClose} />
           </View>
+          <WaveEdge side="bottom" color={p.secondary} rim={p.accent} backdrop={p.dominant} seed={`sheet-${title}`} amp={6} />
           <ScrollView
+            style={{ backgroundColor: p.dominant, flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: t.space(6), paddingBottom: t.space(6) + insets.bottom, gap: t.space(4) }}
           >

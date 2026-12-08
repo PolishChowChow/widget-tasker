@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FlowShape } from '@/components/Flow';
 import { useT } from '@/i18n/I18nProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -55,14 +56,12 @@ export function StaleListBanner({ message, offline, onRetry }: { message: string
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.space(3),
-        padding: t.space(3),
+        paddingVertical: t.space(4),
+        paddingHorizontal: t.space(5),
         marginBottom: t.space(1),
-        borderRadius: t.radius.lg,
-        borderWidth: 2,
-        borderColor: p.accent,
-        backgroundColor: p.accentSoft,
       }}
     >
+      <FlowShape fill={p.accentSoft} stroke={p.accent} seed="stale-banner" amp={4} />
       <MaterialCommunityIcons
         name={offline ? 'wifi-off' : 'alert-circle-outline'}
         size={24}

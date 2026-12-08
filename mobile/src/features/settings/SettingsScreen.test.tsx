@@ -62,6 +62,6 @@ describe('ustawienia', () => {
 
   it('wylogowanie z ustawień', async () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Wyloguj się' }));
-    expect(await screen.findByText('Zaloguj się')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
   });
 });

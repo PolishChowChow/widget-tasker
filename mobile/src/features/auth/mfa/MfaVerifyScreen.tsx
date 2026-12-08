@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Drizzle } from '@/components/Chocolate';
+import { FlowShape, WaveEdge } from '@/components/Flow';
 import { Screen } from '@/components/Screen';
 import { useT } from '@/i18n/I18nProvider';
 import { AppError, getErrorMessage } from '@/lib/errors';
@@ -62,6 +63,7 @@ export function MfaVerifyScreen() {
         <ScrollView contentContainerStyle={styles.scroll} bounces={false} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}>
             <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <FlowShape fill={p.accent} edge={p.accentEdge} depth={5} seed="mfa-badge" amp={3} radius={20} />
               <FontAwesome name="shield" size={34} color={p.onAccent} />
             </View>
             <AppText variant="display" accessibilityRole="header">
@@ -73,6 +75,7 @@ export function MfaVerifyScreen() {
             </AppText>
           </View>
 
+          <WaveEdge side="top" color={p.secondary} seed="mfa-panel" amp={10} />
           <View style={styles.panel}>
             <Drizzle lines={3} />
             <AppText variant="title" color={p.onSecondary}>
@@ -130,22 +133,18 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.space(8),
   },
   badge: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: t.palette.accent,
-    borderBottomWidth: 5,
-    borderBottomColor: t.palette.accentEdge,
+    width: 72,
+    height: 72,
+    paddingBottom: 5,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: '-6deg' }],
   },
   panel: {
     backgroundColor: t.palette.secondary,
-    borderTopLeftRadius: t.radius.xl + 8,
-    borderTopRightRadius: t.radius.xl + 8,
     overflow: 'hidden',
     padding: t.space(7),
+    paddingTop: t.space(4),
     paddingBottom: t.space(10),
     gap: t.space(4),
   },

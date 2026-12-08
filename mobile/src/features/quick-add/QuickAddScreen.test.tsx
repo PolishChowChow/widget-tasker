@@ -33,5 +33,5 @@ it('widget "+" deep link (/add): validates, adds several, closes to the list', a
 
 it('signed out, the deep link leads to login', async () => {
   await renderApp('/add');
-  expect(await screen.findByText('Zaloguj się')).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
 });

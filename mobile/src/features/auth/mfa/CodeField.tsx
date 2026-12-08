@@ -1,5 +1,6 @@
 import { TextInput, View } from 'react-native';
 import { AppText } from '@/components/AppText';
+import { FlowShape } from '@/components/Flow';
 import type { Dictionary } from '@/i18n/pl';
 import { useTheme } from '@/theme/ThemeProvider';
 import { isRecoveryCode, isTotpCode } from './totp';
@@ -76,7 +77,8 @@ export function ErrorText({ text, onSecondary }: { text: string; onSecondary?: b
   const p = t.palette;
   // On the chocolate band red text is hard to read: a red pill with light text instead.
   return onSecondary ? (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ backgroundColor: p.danger, borderRadius: t.radius.md, padding: t.space(3) }}>
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ paddingVertical: t.space(4), paddingHorizontal: t.space(5) }}>
+      <FlowShape fill={p.danger} seed={text} amp={3} radius={12} />
       <AppText variant="label" color={p.onDanger}>
         {text}
       </AppText>

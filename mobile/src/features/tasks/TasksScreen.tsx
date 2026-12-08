@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Drizzle } from '@/components/Chocolate';
+import { WaveEdge } from '@/components/Flow';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/IconButton';
@@ -91,6 +92,7 @@ export function TasksScreen() {
         </View>
         <AddTaskBar />
       </View>
+      <WaveEdge side="bottom" color={p.secondary} seed="tasks-header" amp={9} />
 
       {/* 60%: dominant */}
       {tasks.isPending ? (
@@ -198,10 +200,8 @@ const useStyles = makeStyles((t) => ({
   header: {
     backgroundColor: t.palette.secondary,
     paddingHorizontal: t.space(5),
-    paddingBottom: t.space(5),
+    paddingBottom: t.space(2),
     paddingTop: t.space(1),
-    borderBottomLeftRadius: t.radius.xl,
-    borderBottomRightRadius: t.radius.xl,
     overflow: 'hidden',
     gap: t.space(3),
   },
@@ -215,7 +215,7 @@ const useStyles = makeStyles((t) => ({
     overflow: 'hidden',
   },
   progressFill: { height: '100%', backgroundColor: t.palette.accent, borderRadius: t.radius.pill },
-  list: { padding: t.space(4), gap: t.space(3), flexGrow: 1 },
+  list: { padding: t.space(4), paddingTop: t.space(1), gap: t.space(2), flexGrow: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: t.space(3), padding: t.space(6) },
   empty: { alignItems: 'center', justifyContent: 'center', gap: t.space(2), paddingVertical: t.space(16) },
   mutationError: { paddingHorizontal: t.space(5), paddingBottom: t.space(2) },

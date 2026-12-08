@@ -19,7 +19,21 @@ export const es: Dictionary = {
     title: 'Inicia sesión',
     signInWith: (provider) => `Continuar con ${provider}`,
     linkLater: 'Puedes vincular otras cuentas más tarde en Ajustes → Cuentas vinculadas.',
-    demoNote: 'Modo de demostración: iniciar sesión crea una sesión local sin contactar con el proveedor.',
+    demoNote: 'Modo de demostración: las cuentas y sesiones solo existen en este dispositivo, sin contactar con un servidor ni proveedor.',
+    signUpTitle: 'Crear una cuenta',
+    emailLabel: 'Correo electrónico',
+    emailPlaceholder: 'tu@ejemplo.com',
+    passwordLabel: 'Contraseña',
+    nameLabel: '¿Cómo te llamamos? (opcional)',
+    passwordHint: (min) => `Al menos ${min} caracteres. Unas cuantas palabras con espacios son lo más fácil de recordar.`,
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
+    signIn: 'Iniciar sesión',
+    signUp: 'Crear cuenta',
+    toSignUp: '¿No tienes cuenta? Créala',
+    toSignIn: '¿Ya tienes cuenta? Inicia sesión',
+    forgotPassword: '¿Olvidaste tu contraseña?',
+    or: 'o',
   },
 
   tasks: {
@@ -130,6 +144,7 @@ export const es: Dictionary = {
     unlink: 'Desvincular',
     link: 'Vincular',
     onlyMethodHint: 'Es tu único método de inicio de sesión, no se puede desvincular',
+    password: 'Correo y contraseña',
   },
 
   recovery: {
@@ -216,6 +231,10 @@ export const es: Dictionary = {
     phoneInvalid: 'Escribe el número así: +34 600 700 800.',
     mfaCodeFormat: 'El código tiene 6 dígitos.',
     recoveryCodeFormat: 'Un código de recuperación es así: abcd-2345.',
+    passwordRequired: 'Introduce tu contraseña.',
+    passwordTooShort: (min) => `La contraseña debe tener al menos ${min} ${plural(min, 'carácter', 'caracteres')}.`,
+    passwordTooLong: (max) => `La contraseña puede tener como máximo ${max} ${plural(max, 'carácter', 'caracteres')}.`,
+    passwordIsEmail: 'La contraseña no puede ser tu correo electrónico.',
   },
 
   errors: {
@@ -232,6 +251,10 @@ export const es: Dictionary = {
     mfaTooManyAttempts: 'Demasiados intentos fallidos. Inicia sesión de nuevo.',
     mfaSetupExpired: 'La configuración ha caducado. Empieza de nuevo.',
     mfaAlreadyEnabled: 'La verificación en dos pasos ya está activada.',
+    invalidCredentials: 'Correo o contraseña incorrectos.',
+    passwordSignInUnavailable: 'El servidor aún no admite el inicio de sesión con correo y contraseña. Usa Google, Microsoft o GitHub.',
+    emailTaken: 'Ya existe una cuenta con este correo. Inicia sesión.',
+    tooManySignInAttempts: 'Demasiados intentos fallidos. Vuelve a intentarlo en unos minutos.',
   },
 
   widget: {
