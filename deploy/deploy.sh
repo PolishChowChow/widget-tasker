@@ -81,7 +81,7 @@ port_busy() {
   exit 3
 }
 
-# The host port this service publishes (compose.prod.yml: 127.0.0.1:${API_PORT} / ${WEB_PORT}).
+# The host port this service publishes (compose.prod.yml: ${BIND_ADDRESS}:${API_PORT} / ${WEB_PORT}).
 check_port() {
   if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( PORT < 1 || PORT > 65535 )); then
     echo "::error::$PORT_VAR=$PORT is not a port number" >&2

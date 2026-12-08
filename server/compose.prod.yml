@@ -41,16 +41,17 @@ services:
       DB_SYNCHRONIZE: "false"
       OBSERVE_APP_KEY: ${OBSERVE_APP_KEY:-}
       OBSERVE_APP_SECRET: ${OBSERVE_APP_SECRET:-}
-    # Localhost only: a TLS reverse proxy publishes it (deploy/README.md → Caddy).
+    # Plain HTTP on the host; your reverse proxy (Nginx Proxy Manager) terminates TLS and
+    # forwards to it. BIND_ADDRESS limits who can reach the port (see .env.production.example).
     ports:
-      - "127.0.0.1:${API_PORT:-8685}:8685"
+      - "${BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8685}:8685"
 
   web:
     profiles: ["web"]
     image: ${WEB_IMAGE:-none}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${WEB_PORT:-8686}:8686"
+      - "${BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8686}:8686"
 
 volumes:
   mysql-data:

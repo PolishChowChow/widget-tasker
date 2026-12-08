@@ -70,7 +70,7 @@ unlinked while the password stays.
 
 - Passwords: scrypt (`PasswordHasher` from `@nestjs/authentication`); an unknown email costs the same time as a wrong password.
 - Sessions: opaque tokens (`wts_…`, 256 random bits); the database keeps only their SHA-256. 60 days, extended while used.
-- Limits (`@nestjs/throttler`): 30 tries per IP and 10 per account in 15 minutes, on sign-in and sign-up. Behind Caddy the
+- Limits (`@nestjs/throttler`): 30 tries per IP and 10 per account in 15 minutes, on sign-in and sign-up. Behind the reverse proxy the
   client address comes from `X-Forwarded-For` (`TRUST_PROXY`, default `loopback, uniquelocal`).
 - Not yet: tasks per user (the list is still shared and public), MFA and provider sign-in on the server.
 

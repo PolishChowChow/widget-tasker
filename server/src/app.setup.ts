@@ -10,7 +10,7 @@ import type { Env } from './config/env.schema.js';
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
-  // Behind Caddy every request comes from the proxy: take the client address from X-Forwarded-For.
+  // Behind the reverse proxy every request comes from it: take the client address from X-Forwarded-For.
   app
     .getHttpAdapter()
     .getInstance()

@@ -19,7 +19,7 @@ export const envSchema = z
     PORT: z.coerce.number().int().positive().default(8685),
     CORS_ORIGINS: csv.default(['http://localhost:8686', 'mobile://']),
     // Which proxies may set X-Forwarded-For (Express "trust proxy"): the client address the
-    // sign-in limits count by. Default: the host (Caddy) and Docker's private networks.
+    // sign-in limits count by. Default: localhost and private networks (a proxy in Docker or on the LAN).
     TRUST_PROXY: z.string().default('loopback, uniquelocal'),
 
     DB_HOST: z.string().min(1),

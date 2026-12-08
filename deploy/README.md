@@ -28,7 +28,7 @@ from `.env.production`) must be free, or held by the same service being redeploy
 container publishes it or another program listens on it, the deployment **stops before changing
 anything** (no backup, pull or restart). The step **Check ports on the server** fails, and the run
 names who holds the port. To fix it, stop that program, or choose another port in
-`.env.production` and in the Caddyfile. Run the same check by hand with:
+`.env.production` and in the proxy host in Nginx Proxy Manager. Run the same check by hand with:
 `CHECK_ONLY=1 bash deploy.sh web <image>`. Exit codes: 3 = port busy, 2 = invalid value.
 
 ## One-time setup (~15 minutes)
@@ -40,7 +40,8 @@ scp deploy/setup-server.sh root@SERVER:   # or copy-paste it
 ssh root@SERVER 'bash setup-server.sh'
 ```
 
-Installs Docker and Caddy, creates the `deploy` user (member of `docker`) and `/opt/widget-tasker`.
+Installs Docker, creates the `deploy` user (member of `docker`) and `/opt/widget-tasker`. It installs no
+reverse proxy: TLS is done by your Nginx Proxy Manager (step 4), the server only runs the containers.
 
 ### 2. SSH key for GitHub Actions (on your computer)
 
@@ -62,12 +63,41 @@ chmod 600 .env.production
 - `DB_PASSWORD`, `DB_ROOT_PASSWORD`: `openssl rand -base64 32` (new, never reused from dev).
 - `CORS_ORIGINS`: the exact web address, e.g. `https://tasker.example.com,mobile://`.
 - `API_IMAGE` / `WEB_IMAGE` can stay as in the example: the first deployment overwrites them.
+- `API_PORT` / `WEB_PORT` (8685 / 8686) and `BIND_ADDRESS`: where the containers listen, see below.
 
-### 4. HTTPS
+### 4. HTTPS: Nginx Proxy Manager
 
-Point two DNS records at the server (e.g. `api.tasker.example.com`, `tasker.example.com`),
-copy [Caddyfile](Caddyfile) to `/etc/caddy/Caddyfile` with your names, then
-`sudo systemctl reload caddy`. Certificates are issued automatically.
+The stack publishes two plain-HTTP ports and nothing else (MySQL stays inside Docker):
+
+| Port | Container | Check |
+|---|---|---|
+| `8685` (`API_PORT`) | `api` (NestJS) | `curl http://SERVER:8685/api/ready` |
+| `8686` (`WEB_PORT`) | `web` (nginx with the web export) | `curl http://SERVER:8686/healthz` |
+
+In Nginx Proxy Manager → **Hosts → Proxy Hosts → Add Proxy Host**, twice:
+
+| | API | Web |
+|---|---|---|
+| Domain Names | `api.tasker.example.com` | `tasker.example.com` |
+| Scheme / Forward Hostname / Port | `http` / the server / `8685` | `http` / the server / `8686` |
+| Block Common Exploits | on | on |
+| SSL tab | your certificate (**SSL Certificates → Add → Custom**), Force SSL, HTTP/2 | same |
+
+"The server" is what NPM can reach: its LAN IP or DNS name; `172.17.0.1` (the Docker bridge)
+if NPM runs in Docker on the same host; `127.0.0.1` only if NPM runs with `network_mode: host`.
+
+`BIND_ADDRESS` in `.env.production` decides where 8685/8686 listen (default `0.0.0.0`, all
+interfaces). **Docker publishes ports past ufw/firewalld**, so on a public server either set it
+to the narrowest address NPM can still reach (a LAN IP, or `127.0.0.1` for NPM on the host network)
+or block 8685/8686 at the provider's firewall; otherwise the API is also reachable without TLS.
+
+NPM sends `X-Forwarded-For`; the API trusts it from localhost and private networks
+(`TRUST_PROXY`, default `loopback, uniquelocal`), which is where NPM is in all the cases above.
+If NPM reaches the server from a public IP, set `TRUST_PROXY` to that IP, or the sign-in limits
+will count every user as the proxy.
+
+`CORS_ORIGINS` must hold the web domain exactly as the browser sees it, e.g.
+`https://tasker.example.com,mobile://`; `API_PUBLIC_URL` (step 5) is the API domain.
 
 ### 5. GitHub: Settings → Secrets and variables → Actions
 
