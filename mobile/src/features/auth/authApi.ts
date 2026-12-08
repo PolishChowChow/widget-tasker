@@ -6,15 +6,17 @@ import { PROVIDERS } from './providers';
 import type { AuthorizationGrant, ProviderId, Session } from './types';
 
 /**
- * Talks to the backend about identity. The backend has no auth endpoints yet, so the
- * default (EXPO_PUBLIC_AUTH_MODE=mock) keeps a local demo session. The HTTP variant
- * documents the contract the backend is expected to implement.
+ * Talks to the backend about identity. The backend has email + password accounts and sessions
+ * (server/src/auth) but no provider sign-in yet, so the default (EXPO_PUBLIC_AUTH_MODE=mock)
+ * keeps a local demo session. The HTTP variant documents the contract for the provider routes.
  */
 export interface AuthApi {
   /** A session, or an MFA challenge when the account has a second factor (see mfa/mfaApi.ts). */
   signIn(grant: AuthorizationGrant): Promise<SignInResult>;
   link(session: Session, grant: AuthorizationGrant): Promise<Session>;
   unlink(session: Session, provider: ProviderId): Promise<Session>;
+  /** Ends the session on the server, so the token stops working there too. */
+  signOut(session: Session): Promise<void>;
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,6 +42,7 @@ export const mockAuthApi: AuthApi = {
     await delay(150);
     return { ...session, linkedProviders: session.linkedProviders.filter((p) => p !== provider) };
   },
+  async signOut() {},
 };
 
 type SessionResponse = Omit<Session, 'demo'>;
@@ -65,6 +68,9 @@ export const httpAuthApi: AuthApi = {
   async unlink(session, provider) {
     const { data } = await api.delete<SessionResponse>(`/auth/links/${provider}`);
     return { ...session, ...data };
+  },
+  async signOut() {
+    await api.post('/auth/sign-out');
   },
 };
 

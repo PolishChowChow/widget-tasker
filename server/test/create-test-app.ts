@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { Module } from '@nestjs/common';
+import { PasswordHasher } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppModule } from '../src/app.module.js';
@@ -23,6 +24,9 @@ export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideModule(DatabaseModule)
     .useModule(InMemoryDatabaseModule)
+    // The default scrypt cost (~0.3 s, 128 MiB per hash) is for production, not for tests.
+    .overrideProvider(PasswordHasher)
+    .useValue(new PasswordHasher({ logN: 10 }))
     .compile();
 
   const app = moduleRef.createNestApplication();

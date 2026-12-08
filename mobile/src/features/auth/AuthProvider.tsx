@@ -134,11 +134,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     setMfaChallenge(null);
+    // Best effort: offline or an expired token must not keep anyone signed in on the device.
+    if (session) await authApi.signOut(session).catch(() => {});
     await persist(null);
     // No data of the previous user stays in memory or on the device.
     queryClient.clear();
     await storage.remove(TASKS_CACHE_KEY);
-  }, [persist, queryClient]);
+  }, [session, persist, queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -16,6 +16,9 @@ src/
     entity-base.ts      EntityBase (id GUID, createdAt, updatedAt) + touched()
     migrations/         generated migrations, run automatically on startup
   health/               GET /api/health (liveness), GET /api/ready (database ping)
+  auth/                 accounts and sessions: User/Session entities, scrypt passwords,
+                        opaque bearer tokens (SHA-256 stored), throttled sign-in/sign-up;
+                        @nestjs/authentication's global guard: every route needs a session unless @Public()
   tasks/                feature module: entity, schemas, service, controller, response mapper
 test/                   e2e tests: the real AppModule over HTTP on in-memory SQLite
 ```
@@ -53,3 +56,7 @@ test/                   e2e tests: the real AppModule over HTTP on in-memory SQL
 | DELETE | /api/tasks/:id | | 204 |
 | PUT | /api/tasks/order | `{ ids: guid[] }` | sets positions in that order |
 | DELETE | /api/tasks | `?checked=true` (only done) / none (all) | `{ removed }` |
+| POST | /api/v1/auth/password/sign-up | `{ name?, email, password }` (8–128 chars) | 201 `{ token, user, linkedProviders, hasPassword }`; 409 taken |
+| POST | /api/v1/auth/password/sign-in | `{ email, password }` | 200 same shape; 401; 429 (30/IP, 10/account per 15 min) |
+| POST | /api/v1/auth/sign-out | `Authorization: Bearer` | 204 |
+| GET | /api/v1/auth/me | `Authorization: Bearer` | 200 the session without the token; 401 |

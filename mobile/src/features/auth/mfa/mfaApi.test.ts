@@ -47,6 +47,12 @@ describe('HTTP contract (EXPO_PUBLIC_AUTH_MODE=oauth)', () => {
     await expect(httpMfaApi.verify({ token: 'ch', expiresAt: '' }, '123456')).rejects.toMatchObject({ code });
   });
 
+  it('sign-out ends the session on the server', async () => {
+    const post = jest.spyOn(api, 'post').mockResolvedValue({ data: undefined });
+    await httpAuthApi.signOut({ token: 't', user: { name: 'A' }, linkedProviders: [], demo: false });
+    expect(post).toHaveBeenCalledWith('/auth/sign-out');
+  });
+
   it('other errors pass through (e.g. no connection)', async () => {
     const offline = new AxiosError('Network Error', 'ERR_NETWORK');
     jest.spyOn(api, 'get').mockRejectedValue(offline);

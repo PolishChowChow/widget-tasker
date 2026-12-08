@@ -56,9 +56,23 @@ unlinked while the password stays.
 
 - `mobile/src/features/auth/password/`: form, rules, the API contract, and a demo backend on the device (salted PBKDF2
   hashes, never the password; 5 wrong passwords lock the email for 10 minutes), used with `EXPO_PUBLIC_AUTH_MODE=mock`.
-- The backend has no accounts yet. The endpoints the app expects (`/api/v1/auth/password/sign-in`, `/sign-up`) and ways
-  to build them (accounts in the API with argon2id or scrypt, an identity server, passwordless, Firebase) are described
-  at the top of `passwordApi.ts`. Until then, with `AUTH_MODE=oauth` the form says the server does not support it yet.
+- The API implements it (`server/src/auth`, endpoints below); with `EXPO_PUBLIC_AUTH_MODE=oauth` the app uses them.
+  Other ways to build it (an identity server, passwordless, Firebase) are described at the top of `passwordApi.ts`.
+
+### Auth endpoints (`/api/v1/auth`)
+
+| | | |
+|---|---|---|
+| `POST /password/sign-up` | `{ name?, email, password }` | 201 `{ token, user, linkedProviders, hasPassword }`; 409 email taken; 400 rules |
+| `POST /password/sign-in` | `{ email, password }` | 200 same shape; 401 wrong email or password (one answer for both); 429 |
+| `POST /sign-out` | `Authorization: Bearer <token>` | 204, the token stops working |
+| `GET /me` | `Authorization: Bearer <token>` | 200 the session without the token; 401 |
+
+- Passwords: scrypt (`PasswordHasher` from `@nestjs/authentication`); an unknown email costs the same time as a wrong password.
+- Sessions: opaque tokens (`wts_…`, 256 random bits); the database keeps only their SHA-256. 60 days, extended while used.
+- Limits (`@nestjs/throttler`): 30 tries per IP and 10 per account in 15 minutes, on sign-in and sign-up. Behind Caddy the
+  client address comes from `X-Forwarded-For` (`TRUST_PROXY`, default `loopback, uniquelocal`).
+- Not yet: tasks per user (the list is still shared and public), MFA and provider sign-in on the server.
 
 ## Two-step verification (optional)
 
@@ -68,7 +82,7 @@ before the session exists. Turning it off and new recovery codes need a code too
 
 - `mobile/src/features/auth/mfa/`: screens, the API contract, and a demo backend on the device with real TOTP codes (RFC 6238),
   used with `EXPO_PUBLIC_AUTH_MODE=mock`.
-- The backend has no accounts yet. The endpoints the app expects, and ways to build them (TOTP in the API, passkeys,
+- The API has accounts but no MFA yet. The endpoints the app expects, and ways to build them (TOTP in the API, passkeys,
   e-mail/SMS codes, the provider's own MFA, an identity server, Tailscale) are described at the top of `mfaApi.ts`.
 - `EXPO_PUBLIC_MFA`: unset = on with the demo sign-in, off with real OAuth; `true`/`false` forces it.
 

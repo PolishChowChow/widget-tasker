@@ -22,9 +22,13 @@ import {
   taskIdSchema,
   updateTaskSchema,
 } from './tasks.schemas.js';
+import { Public } from '@nestjs/authentication';
 import { API_V1 } from '../api-version.js';
 import { TasksService } from './tasks.service.js';
 
+// Still public and shared by everyone: tasks have no owner yet. Next step: a userId column
+// (migration), @CurrentUser() in the service, and dropping @Public() here.
+@Public()
 @Controller({ path: 'tasks', version: API_V1 })
 export class TasksController {
   constructor(private readonly tasks: TasksService) {}

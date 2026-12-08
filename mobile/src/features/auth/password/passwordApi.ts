@@ -15,10 +15,10 @@ import { displayName, normalizeEmail } from './validation';
  * Signing in with an email address and a password, next to Google / Microsoft / GitHub.
  *
  * The app has the whole flow: create an account, sign in, the MFA step when it is on (same
- * challenge as for providers), and the account shown in Settings → linked accounts. The backend
- * has no accounts yet, so with EXPO_PUBLIC_AUTH_MODE=mock the demo backend below keeps accounts
- * on the device. With AUTH_MODE=oauth the app calls the HTTP contract, which the backend has to
- * implement first.
+ * challenge as for providers), and the account shown in Settings → linked accounts. With
+ * EXPO_PUBLIC_AUTH_MODE=oauth the app calls the HTTP contract below, which the API implements
+ * (server/src/auth: option A with scrypt, sessions as hashed opaque tokens, rate limits; MFA not
+ * yet). With AUTH_MODE=mock the demo backend below keeps accounts on the device instead.
  *
  * ── HTTP contract (API v1, under /api/v1) ──────────────────────────────────────────────────
  *   POST /auth/password/sign-in  { email, password }

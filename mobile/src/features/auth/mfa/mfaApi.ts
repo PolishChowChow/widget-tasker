@@ -18,10 +18,10 @@ import type { MfaChallenge, MfaSetup, MfaStatus } from './types';
  * Multi-factor authentication (MFA): optional, off until the user turns it on in Settings.
  *
  * The app does the whole flow: turning it on (authenticator app + recovery codes), turning it
- * off, new recovery codes, and the second step of sign-in. The backend has no accounts or
- * sign-in yet, so with EXPO_PUBLIC_AUTH_MODE=mock a demo backend on the device (below) plays
- * the server, with real TOTP codes. With AUTH_MODE=oauth the app calls the HTTP contract below,
- * which the backend has to implement first. EXPO_PUBLIC_MFA=false hides MFA altogether.
+ * off, new recovery codes, and the second step of sign-in. The backend has accounts and
+ * sessions (server/src/auth) but no MFA yet, so with EXPO_PUBLIC_AUTH_MODE=mock a demo backend
+ * on the device (below) plays the server, with real TOTP codes. With AUTH_MODE=oauth the app
+ * calls the HTTP contract below, which the backend has to implement first. EXPO_PUBLIC_MFA=false hides MFA altogether.
  *
  * ── HTTP contract (API v1, under /api/v1) ──────────────────────────────────────────────────
  *   POST /auth/:provider/exchange   → 200 Session

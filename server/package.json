@@ -26,12 +26,14 @@
     "db:migration:check": "npm run build && typeorm migration:generate -d dist/database/data-source.js --check --dryrun src/database/migrations/Check"
   },
   "dependencies": {
+    "@nestjs/authentication": "^1.0.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/observe": "^0.3.0",
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/terminus": "^12.2.0",
+    "@nestjs/throttler": "^6.8.0",
     "@nestjs/typeorm": "^12.0.3",
     "mysql2": "^3.26.1",
     "reflect-metadata": "^0.2.2",

@@ -10,6 +10,12 @@ import type { Env } from './config/env.schema.js';
 export function configureApp(app: INestApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
+  // Behind Caddy every request comes from the proxy: take the client address from X-Forwarded-For.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
+
   app.setGlobalPrefix('api');
   // /api/v1/... — see api-version.ts. Controllers without a version (health) stay at /api/....
   app.enableVersioning({ type: VersioningType.URI });
@@ -17,6 +23,7 @@ export function configureApp(app: INestApplication): void {
   app.enableCors({
     origin: config.get('CORS_ORIGINS', { infer: true }),
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
   app.enableShutdownHooks();
 }
